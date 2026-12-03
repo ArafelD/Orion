@@ -1,0 +1,10 @@
+{
+  "_nota": "Grade local FICTÍCIA em metros. Não representa nenhum local real nem rastreia pessoas ou dispositivos.",
+  "propagation": {"p0_dbm_at_1m": -40.0, "path_loss_exponent": 2.7, "sigma_db": 2.0},
+  "sensors": [
+    {"id": "sensor-a", "x": 0.0,  "y": 0.0},
+    {"id": "sensor-b", "x": 50.0, "y": 0.0},
+    {"id": "sensor-c", "x": 25.0, "y": 43.0}
+  ],
+  "emitter_ground_truth": {"x": 21.0, "y": 14.5}
+}

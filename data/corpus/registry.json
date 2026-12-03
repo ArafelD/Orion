@@ -1,0 +1,117 @@
+{
+  "ct": [
+    {
+      "issued": "2025-09-01",
+      "issuer": "Lab CA Fictícia",
+      "name": "www.orionlab.test"
+    },
+    {
+      "issued": "2025-09-01",
+      "issuer": "Lab CA Fictícia",
+      "name": "files.orionlab.test"
+    },
+    {
+      "issued": "2025-09-02",
+      "issuer": "Lab CA Fictícia",
+      "name": "vpn.orionlab.test"
+    },
+    {
+      "issued": "2025-11-03",
+      "issuer": "Lab CA Fictícia",
+      "name": "intranet.orionlab.test"
+    },
+    {
+      "issued": "2026-05-20",
+      "issuer": "Lab CA Fictícia",
+      "name": "dev.orionlab.test"
+    },
+    {
+      "issued": "2026-06-08",
+      "issuer": "Lab CA Fictícia",
+      "name": "orionlab-secure-login.test"
+    },
+    {
+      "issued": "2026-06-08",
+      "issuer": "Lab CA Fictícia",
+      "name": "update-check.orionlab-secure-login.test"
+    }
+  ],
+  "dns": [
+    {
+      "name": "www.orionlab.test",
+      "type": "A",
+      "value": "10.77.10.20"
+    },
+    {
+      "name": "files.orionlab.test",
+      "type": "A",
+      "value": "10.77.10.20"
+    },
+    {
+      "name": "dev.orionlab.test",
+      "type": "A",
+      "value": "10.77.10.20"
+    },
+    {
+      "name": "vpn.orionlab.test",
+      "type": "A",
+      "value": "10.77.10.30"
+    },
+    {
+      "name": "hb.orionlab.test",
+      "type": "A",
+      "value": "10.77.10.25"
+    },
+    {
+      "name": "mail.orionlab.test",
+      "type": "A",
+      "value": "10.77.10.28"
+    },
+    {
+      "name": "orionlab.test",
+      "type": "MX",
+      "value": "10 mail.orionlab.test"
+    },
+    {
+      "name": "orionlab.test",
+      "type": "TXT",
+      "value": "v=spf1 mx -all"
+    },
+    {
+      "name": "orionlab-secure-login.test",
+      "type": "A",
+      "value": "203.0.113.77"
+    },
+    {
+      "name": "update-check.orionlab-secure-login.test",
+      "type": "A",
+      "value": "203.0.113.77"
+    }
+  ],
+  "domains": {
+    "orionlab-secure-login.test": {
+      "created": "2026-06-08",
+      "nameservers": [
+        "ns.parkingnet.test"
+      ],
+      "privacy": true,
+      "registrant": "REDACTED FOR PRIVACY",
+      "registrar": "Registro Fictício Ltda",
+      "status": [
+        "ok"
+      ]
+    },
+    "orionlab.test": {
+      "created": "2019-02-11",
+      "nameservers": [
+        "ns1.orionlab.test"
+      ],
+      "privacy": false,
+      "registrant": "Orion Labs (fictícia)",
+      "registrar": "Registro Fictício Ltda",
+      "status": [
+        "clientTransferProhibited"
+      ]
+    }
+  }
+}

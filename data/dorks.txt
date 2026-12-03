@@ -1,0 +1,8 @@
+site:orionlab.test filetype:pdf
+site:orionlab.test intitle:"index of"
+site:orionlab.test "confidential"
+site:orionlab.test "confidencial"
+site:orionlab.test filetype:csv
+site:orionlab.test filetype:jpg
+site:intranet.orionlab.test
+intitle:"Orion Labs" -site:orionlab.test
