@@ -1,0 +1,177 @@
+# ORION — laboratório de cibersegurança com dados 100% sintéticos.
+# A rede `lab_net` é INTERNA (sem saída para a internet). Só o Kibana é publicado, em 127.0.0.1.
+name: orion-lab
+
+x-lab-image: &lab-image
+  image: orion-lab:latest
+  build:
+    context: .
+    dockerfile: docker/lab.Dockerfile
+
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+
+x-sensor-env: &sensor-env
+  EMITTER_X: ${EMITTER_X:-21.0}
+  EMITTER_Y: ${EMITTER_Y:-14.5}
+  P0_DBM: "-40.0"
+  PATH_LOSS_EXPONENT: "2.7"
+  SIGMA_DB: "2.0"
+  PORT: "8000"
+
+networks:
+  lab_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.77.10.0/24
+  ui_net:
+    driver: bridge
+
+volumes:
+  esdata:
+
+services:
+  target-web:
+    <<: *hardening
+    image: nginx:1.27-alpine
+    cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
+    networks:
+      lab_net:
+        ipv4_address: 10.77.10.20
+        aliases: [www.orionlab.test, files.orionlab.test, dev.orionlab.test]
+    volumes:
+      - ./data/site:/usr/share/nginx/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
+  target-legacy:
+    <<: [*lab-image, *hardening]
+    entrypoint: ["python", "-m", "oriontk.banner"]
+    user: "65534:65534"
+    read_only: true
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    networks:
+      lab_net:
+        ipv4_address: 10.77.10.30
+        aliases: [legacy.orionlab.test, vpn.orionlab.test]
+    restart: unless-stopped
+
+  sensor-a:
+    <<: [*lab-image, *hardening]
+    entrypoint: ["python", "-m", "oriontk.spatial"]
+    user: "65534:65534"
+    read_only: true
+    environment: { <<: *sensor-env, SENSOR_ID: sensor-a, SENSOR_X: "0.0", SENSOR_Y: "0.0" }
+    networks: { lab_net: { ipv4_address: 10.77.10.51 } }
+    restart: unless-stopped
+
+  sensor-b:
+    <<: [*lab-image, *hardening]
+    entrypoint: ["python", "-m", "oriontk.spatial"]
+    user: "65534:65534"
+    read_only: true
+    environment: { <<: *sensor-env, SENSOR_ID: sensor-b, SENSOR_X: "50.0", SENSOR_Y: "0.0" }
+    networks: { lab_net: { ipv4_address: 10.77.10.52 } }
+    restart: unless-stopped
+
+  sensor-c:
+    <<: [*lab-image, *hardening]
+    entrypoint: ["python", "-m", "oriontk.spatial"]
+    user: "65534:65534"
+    read_only: true
+    environment: { <<: *sensor-env, SENSOR_ID: sensor-c, SENSOR_X: "25.0", SENSOR_Y: "43.0" }
+    networks: { lab_net: { ipv4_address: 10.77.10.53 } }
+    restart: unless-stopped
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-8.15.3}
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      cluster.name: orion-lab
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    networks: [lab_net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION:-8.15.3}
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      TELEMETRY_OPTIN: "false"
+    ports:
+      - "127.0.0.1:5601:5601"
+    networks: [lab_net, ui_net]
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+    restart: unless-stopped
+
+  elk-setup:
+    image: curlimages/curl:8.10.1
+    entrypoint: ["sh", "/elk/setup.sh"]
+    volumes:
+      - ./docker/elk:/elk:ro
+    networks: [lab_net]
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+      kibana: { condition: service_started }
+    restart: "no"
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION:-8.15.3}
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      XPACK_MONITORING_ENABLED: "false"
+      LS_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - ./docker/elk/logstash/pipeline/orion.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - ./output/events:/data/events:ro
+    networks: [lab_net]
+    depends_on:
+      elk-setup: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  scanner:
+    build:
+      context: .
+      dockerfile: docker/nmap.Dockerfile
+    image: orion-nmap:latest
+    profiles: ["tools"]
+    user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    command: ["-sT", "-sV", "-Pn", "-p", "21,22,23,79,80,8080", "--script", "http-title,banner",
+              "-oX", "/out/raw/nmap.xml", "-oN", "/out/raw/nmap.txt", "target-web", "target-legacy"]
+    volumes:
+      - ./output:/out
+    networks:
+      lab_net:
+        ipv4_address: 10.77.10.10
+    depends_on: [target-web, target-legacy]
+
+  labtk:
+    <<: *lab-image
+    profiles: ["tools"]
+    user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    environment:
+      SENSORS: http://sensor-a:8000,http://sensor-b:8000,http://sensor-c:8000
+    volumes:
+      - ./output:/lab/output
+      - ./data:/lab/data
+    networks: [lab_net]
+    depends_on: [sensor-a, sensor-b, sensor-c]

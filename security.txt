@@ -1,0 +1,4 @@
+Contact: mailto:security@orionlab.test
+Expires: 2027-06-01T00:00:00Z
+Preferred-Languages: pt, en
+Policy: https://www.orionlab.test/politica-divulgacao
